@@ -1,66 +1,47 @@
 # AGENTS.md
 
-> 供 AI 编码 Agent 阅读的仓库事实与约定。通用的测试执行/Review 规范见 [docs/agent-testing.md](docs/agent-testing.md)，GitHub Pages 发布核验见 [docs/agent-release.md](docs/agent-release.md)。
-> 修改本文件需同步更新相关代码描述。
+> 供 AI 编码 Agent 阅读的仓库事实与约定。通用测试规范见 [docs/agent-testing.md](docs/agent-testing.md)，GitHub Pages 发布核验见 [docs/agent-release.md](docs/agent-release.md)。
 
 ## 项目概述
 
-沸点火锅点单与门店履约概念演示应用（`hdl-order-demo`）。React SPA，业务逻辑全部在浏览器内存中运行，不依赖后端 API。`server/` 仅为可选的健康检查 Express 应用，不参与核心链路。
+能量迷宫（`core-maze-demo`）是单人低多边形 3D 迷宫探索 Demo。React SPA 与游戏规则均在浏览器内存中运行，不依赖后端 API；`server/` 仅为可选健康检查 Express 应用，不参与游戏链路。
 
-主流程视图状态机：`home → welcome → menu → order → checkout`。视图经 hash 路由与 URL 一一对应（`#/home`、`#/welcome`、`#/menu`、`#/order`、`#/checkout`），支持深链接与浏览器前进/后退；选用 hash 模式（非 History 模式）以兼容 Vite `base './'` 与 GitHub Pages 子路径部署。
+唯一产品体验为固定关卡：收集 3 枚能量核心，在 8 分钟内抵达已解锁出口。包含 Loading、Ready、Playing、Paused、Victory、Timeout、Error 状态，不保留旧点单流程，也不提供账号、存档、音频、多人、移动触控或后端排行。
 
 ## 技术栈
 
-React 18 · TypeScript ~5.6 · Vite 6 · Tailwind CSS 3.4 · Radix UI（Dialog）· lucide-react · class-variance-authority · i18next（中/英）· Playwright（E2E）。状态用 `useReducer` 内存态管理；ESM；路径别名 `@` → `src/`。
+React 18 · TypeScript ~5.6 · Vite 6 · Three.js · Tailwind CSS 3.4 · lucide-react · i18next（中/英）· Playwright。React `useReducer` 管理单局状态；Three.js 直接管理 WebGL 场景、第一人称输入与碰撞；资产均为程序化几何体；ESM；路径别名 `@` → `src/`。
 
 ## 目录结构
 
-```
+```text
 src/
-├── main.tsx               # 入口，挂载 React
-├── App.tsx                # 根组件：useReducer + 视图路由 + 全局布局
-├── types.ts               # AppState / AppAction / Product / CartItem / OrderItem / ServiceRequest
-├── i18n.ts                # i18next 初始化 + zh/en 资源
-├── index.css              # 基础样式、老人模式、过渡、自定义 utilities
-├── state/orderReducer.ts  # 订单/购物车/服务/售罄/支付 reducer
-├── data/menu.ts           # 菜品/分类/桌台静态数据
-├── hooks/useElderlyMode.ts# 老人模式：localStorage + html.elderly
-├── hooks/useViewRoute.ts  # 视图 ↔ URL hash 双向同步（含深链接/非法地址纠正）
-├── lib/utils.ts           # cn（类名合并）、money（¥ 格式化）
-├── components/            # 页面组件（HomeView/WelcomeView/MenuView/OrderView/CheckoutView 对应各视图）；通用件在 components/ui/（button、dialog）
-└── assets/                # hotpot/broth/beef/vegetables 图片
-e2e/super-spicy.spec.ts    # 超级辣风险提示 E2E 验收
-e2e/view-routing.spec.ts   # 视图 URL hash 路由 E2E 验收
-index.html                 # 入口，含初始化语言的内联脚本
-tailwind.config.js         # 自定义色板；vite.config.ts 配 base './' 与 @ 别名
-playwright.config.ts       # E2E 配置
+├── main.tsx                    # React 入口
+├── App.tsx                     # React 状态机与 Three.js 生命周期桥接
+├── i18n.ts                     # 中英文游戏文案
+├── index.css                   # 全局布局与基础样式
+├── components/
+│   ├── GameOverlay.tsx         # Ready/HUD/暂停/胜负/错误界面
+│   └── ui/button.tsx           # CVA Button
+├── game/
+│   ├── maze.ts                 # 固定地图、核心坐标、网格转换与碰撞
+│   ├── gameReducer.ts          # 倒计时、收集、胜负、暂停与重置规则
+│   └── MazeEngine.ts           # Three.js 场景、渲染循环、键鼠和 Pointer Lock
+└── lib/utils.ts                # cn 类名工具
+e2e/maze-logic.spec.ts          # 地图可达、碰撞与单局状态机测试
+e2e/maze-game.spec.ts           # Chromium 主流程、异常与桌面视口测试
 ```
-
-> 页面级视图组件统一以 `*View.tsx` 命名，文件名与视图状态一一对应（`home`→`HomeView`、`welcome`→`WelcomeView`…）。新增视图时同步：`ViewName` 类型、`useViewRoute` 的 `VIEWS`、对应 `*View.tsx` 组件。
-
-## 样式约定
-
-颜色类名直接硬编码在 JSX（如 `bg-rice-100`、`text-charcoal-900`、`border-charcoal-900/5`），不用 CSS 变量或语义 token 层，新组件沿用此模式。
-
-`tailwind.config.js` 的自定义色板：
-
-| 色系 | 色阶 | 用途 |
-| --- | --- | --- |
-| rice | 50 `#fffdf8` / 100 `#fbf5ea` / 200 `#f3e6d0` | 背景、卡片、次级面板 |
-| charcoal | 500 `#5f5b55` / 700 `#34312d` / 900 `#211f1c` | 文字、深色背景 |
-| chili | 50 `#fff1ef` / 100 `#ffddd8` / 500 `#e13b2b` / 600 `#c92f21` / 700 `#a9231a` | 按钮、强调、徽章 |
-| amber | 100 `#fff2c7` / 400 `#f5b83f` / 500 `#e69b18` | 徽章、进度色 |
-
-当前为单一浅色主题，Tailwind 未配置 `darkMode`，组件中没有 `dark:` 变体。全局颜色/字号变化有 250ms 过渡（`src/index.css`），老人模式切换无需额外动画。
 
 ## 编码约定
 
-- 页面组件放 `src/components/`，通用件放 `src/components/ui/`；弹窗用封装的 `Dialog`，按钮用 CVA `Button`（default/secondary/outline/ghost），图标用 lucide-react 并靠 `currentColor` 继承。
-- 样式只用 Tailwind 类名，不用 CSS Modules / styled-components。
-- 新增 i18n 文案在 `src/i18n.ts` 的 zh/en 两处同步添加，按功能分组（`common.`、`menu.`、`cart.`、`order.` 等）。
-- 新增 `localStorage` 持久化一律 `try/catch` 包裹，不可用时降级内存态；现有 key：`i18nextLng`、`elderly-mode`（`true`/`false`）。
-- 需要在 React 挂载前设置 html 属性/class 时，扩展 `index.html` 的内联脚本。
-- npm 源默认走 `https://registry.npmmirror.com`（见根目录与 `server/.npmrc`）。
+- 游戏规则优先放在可独立测试的 `gameReducer.ts` / `maze.ts`，渲染对象放在 `MazeEngine.ts`，不要在 UI 组件复制规则。
+- 新单局必须完整重置角色、视角、核心、出口、输入、提示和倒计时；只有 Playing 且 Pointer Lock 有效时推进游戏。
+- 同一更新周期内已解锁出口与倒计时归零同时发生时，Victory 优先。
+- 组件样式使用 Tailwind 类名，不使用 CSS Modules / styled-components；按钮复用 CVA `Button`，图标使用 lucide-react。
+- 新增 UI 文案在 `src/i18n.ts` 的 zh/en 两处同步添加，按 `game.` 功能分组；不新增生产埋点事件。
+- 游戏资产默认使用基本几何体或程序化材质。引入外部资产前必须记录可核验许可，不引入音频。
+- `localStorage` 访问必须 `try/catch`，不可用时降级内存态；不保存单局进度或最佳纪录。
+- 保持 Vite `base: './'`，游戏不得依赖后端 API 或绝对资源路径。
 
 ## 验证命令
 
@@ -70,13 +51,14 @@ playwright.config.ts       # E2E 配置
 | `npm run build` | `tsc -b && vite build`，产物到 `dist/` |
 | `npm run lint` | ESLint，零警告通过 |
 | `npx tsc -b --noEmit` | 仅类型检查 |
-| `npx playwright test` | E2E，webServer 自动拉起 `npm run dev` |
+| `npx playwright test` | 状态机、碰撞及 Chromium E2E，webServer 自动拉起 `npm run dev` |
 
-E2E 的执行约束（浏览器来源、报告路径、批量修复、不重跑等）与用例编写/自审规范见 [docs/agent-testing.md](docs/agent-testing.md)。
+E2E 浏览器路径、报告与执行规范见 [docs/agent-testing.md](docs/agent-testing.md)。NFR-003 的 1080p / 60 秒 / 平均 30 FPS 验收必须记录实际桌面 CPU、GPU、内存、OS 和浏览器版本；无环境记录的 headless 结果不能替代该项量化验收。
 
 ## 不要做
 
-- 不引入额外的 UI 库或设计系统框架。
-- 不使用 CSS Modules 或 styled-components。
+- 不恢复点单、购物车、订单、结算或旧 hash 视图。
+- 不引入额外 UI 库、设计系统、音频系统或另一套 3D 框架。
+- 不新增账号、后端 API、排行榜、云存档、多关卡或随机地图。
 - 不修改 `server/`（仅健康检查，无业务逻辑）。
-- 不引入后端 API 调用，所有数据为前端内存态。
+- 不用无上下文的 whole-file 样式重写、依赖升级或全局状态迁移扩大变更范围。

@@ -1,93 +1,50 @@
-# 沸点火锅点单演示
+# 能量迷宫
 
-一个面向火锅门店场景的移动端点单与履约流程演示项目，用于展示从绑定餐桌、多人点餐到订单履约和结账支付的完整体验。
+单人低多边形 3D 迷宫探索 Demo。沿固定遗迹通道收集 3 枚能量核心，在 8 分钟内抵达解锁后的出口。所有场景资产均由程序化几何体生成，无需账号、后端服务或音频。
 
-> 本项目为概念演示，不代表正式产品。
+## 操作
 
-## 功能介绍
+- `WASD`：相对当前视角移动
+- 鼠标：第一人称环视
+- `Shift`：加速
+- `Esc`：暂停
 
-- 绑定餐桌并进入点餐流程
-- 按分类浏览、搜索和选择菜品
-- 配置菜品规格、口味及下单人
-- 多人协同点餐与购物车管理
-- 查看订单制作及上菜进度
-- 呼叫加汤、饮料、餐具和结账服务
-- 模拟菜品售罄、服务响应及履约状态
-- 模拟结账和支付成功流程
-- 支持中英文切换和老人模式
+点击“开始游戏”后授权鼠标控制。页面失焦或鼠标锁定释放会自动暂停；点击“继续游戏”恢复。暂停、胜利和超时界面均可重新开始，刷新页面会放弃当前单局。
 
 ## 技术栈
 
-- React 18
-- TypeScript
-- Vite
-- Tailwind CSS
-- Radix UI
-- i18next
-- Playwright
-
-## 环境要求
-
-- Node.js 18 或更高版本
-- npm 9 或更高版本
+React 18 · TypeScript · Vite · Three.js · Tailwind CSS · i18next · Playwright
 
 ## 本地开发
 
-安装依赖：
+环境要求：Node.js 18+、npm 9+，以及启用硬件加速的最新版桌面 Chrome 或 Edge。
 
 ```bash
 npm install
-```
-
-启动开发服务：
-
-```bash
 npm run dev
 ```
 
-服务默认运行在 `http://localhost:5173`。如果该端口已被占用，Vite 会自动选择其他可用端口。
+默认访问 `http://localhost:5173`。首发面向桌面键鼠，不包含移动触控。
 
-## 常用命令
+## 验证
 
 ```bash
-# 启动开发服务
-npm run dev
-
-# 执行代码检查
 npm run lint
-
-# 构建生产版本
 npm run build
+npx playwright test
 ```
 
-生产构建产物会生成在 `dist/` 目录。
+Playwright 使用仓库 `playwright.config.ts` 中配置的系统 Chromium，不需要下载浏览器。生产文件输出到 `dist/`，Vite `base: './'` 支持 GitHub Pages 项目子路径部署。
 
 ## 项目结构
 
 ```text
-.
-├── e2e/                    # Playwright 端到端测试
-├── server/                 # 演示服务端
-├── src/
-│   ├── assets/             # 图片资源
-│   ├── components/         # 页面及通用组件
-│   ├── data/               # 菜单等演示数据
-│   ├── hooks/              # React Hooks
-│   ├── state/              # 订单状态管理
-│   ├── App.tsx             # 应用入口组件
-│   ├── i18n.ts             # 中英文文案
-│   └── index.css           # 全局样式
-├── index.html
-├── tailwind.config.js
-└── vite.config.ts
+src/
+├── components/GameOverlay.tsx  # HUD、开始、暂停、结算与错误界面
+├── game/maze.ts                # 固定迷宫与碰撞
+├── game/gameReducer.ts         # 单局规则与状态
+├── game/MazeEngine.ts          # Three.js 场景与输入
+├── App.tsx                     # 生命周期与状态桥接
+└── i18n.ts                     # 中英文文案
+e2e/                            # 游戏规则与 Chromium 测试
 ```
-
-## 预览模式
-
-访问以下地址可以直接进入已绑定餐桌并带有购物车数据的菜单预览：
-
-```text
-http://localhost:5173/?preview=menu
-```
-
-实际端口以 Vite 启动日志为准。

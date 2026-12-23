@@ -14,8 +14,8 @@
 
 ## 2. 断言编写预防清单
 
-- **CSS 过渡/动画**：全局有 250ms `transition`（`src/index.css`）。断言 `computed style` 前等待至少 `transition-duration + 100ms`；断言 class/可见性优先用自动等待，不依赖过渡时长。
-- **响应式断点**：`lg:hidden` / `md:flex` 元素要确认在默认 1280x720 下可见（移动端底部导航在该视口隐藏、桌面导航显示）。需验证移动端布局时显式 `setViewportSize` 到断点以下（如 390x844）。
+- **CSS 过渡/动画**：按钮和部分 HUD 使用 Tailwind `transition`。断言 `computed style` 前等待对应过渡完成；断言 class/可见性优先用自动等待，不依赖过渡时长。
+- **响应式断点**：游戏首发只验收桌面。默认 Desktop Chrome 1280x720 可用于冒烟；需求规定的 1366×768 与 1920×1080 须用 `setViewportSize` 分别验证，不以移动触控替代。
 - **异步渲染**：用 `toBeVisible` / `toBeAttached` 等自动等待，不用固定 `sleep` / `waitForTimeout`。
 
 ## 3. 执行与修复策略
@@ -42,7 +42,7 @@
 
 ## 6. 提交前自审与验证选择
 
-- 是否覆盖需求正反两类路径（如超级辣弹提示、其它辣度不弹）。
+- 是否覆盖需求正反两类路径（如锁定出口不胜利、解锁出口获胜；Playing 计时、Paused 冻结）。
 - 改样式/文案时是否破坏既有基于 class/文案的 E2E 断言；zh/en 文案是否同步；新增 localStorage key 是否遵循 try/catch 降级。
 - 是否触及 [../AGENTS.md](../AGENTS.md) 的“不要做”；目录结构、色板或约定变化时同步更新文档。
 - 按报错来源选命令：类型/构建用 `npm run build` 或 `npx tsc -b --noEmit`；静态规范用 `npm run lint`；交互回归用 `npx playwright test`；不用构建命令排查 E2E 行为问题。

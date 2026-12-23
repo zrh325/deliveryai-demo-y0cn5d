@@ -27,7 +27,7 @@
      | jq -r '.jobs[] | select(.conclusion!="success") | .name, (.steps[]|select(.conclusion=="failure")|.name)'
    ```
 4. 成功后验证站点可访问：`curl -fsSI "https://<owner>.github.io/<repo>/" | head -5`，期望 `HTTP/2 200`；CDN 刚部署可能短暂 404，间隔重试 2-3 次。
-5. 可选功能上线确认：从首页 HTML 取 JS 资源名后 `curl -fsSL <js 地址> | rg -o "沸点|超级辣" | head`，确认线上含关键功能标记，不把整包读入上下文。
+5. 可选功能上线确认：从首页 HTML 取 JS 资源名后 `curl -fsSL <js 地址> | rg -o "能量迷宫|开始游戏" | head`，确认线上含关键功能标记，不把整包读入上下文。
 
 ## 完成条件
 
