@@ -58,6 +58,7 @@ async function startGame(page: Page) {
   await page.getByTestId('start-game').click()
   await expect.poll(() => page.evaluate(() => !!document.pointerLockElement)).toBe(true)
   await expect(page.getByText('能量核心 0/3', { exact: true })).toBeVisible()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
 }
 
 async function followPath(page: Page, path: GridPoint[]) {
@@ -110,7 +111,9 @@ test.describe('REQ-004/005/006/008 完整单局浏览器闭环', () => {
   test('REQ-006.3/6.4/8.1: 倒计时归零进入唯一超时结果并可重开', async ({ page }) => {
     await openReadyGame(page)
     await startGame(page)
-    await page.clock.fastForward(8 * 60 * 1000)
+    // Cross the deadline with a second frame so Three.Clock and React both observe it.
+    await page.clock.fastForward(8 * 60 * 1000 - 16)
+    await page.clock.runFor(32)
 
     await expect(page.getByRole('heading', { name: '时间耗尽' })).toBeVisible()
     await expect(page.getByText('本次收集：0/3')).toBeVisible()
