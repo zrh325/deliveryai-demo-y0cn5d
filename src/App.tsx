@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useReducer, useState } from 'react'
+import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
 import i18next from 'i18next'
 import { useTranslation } from 'react-i18next'
 import { ClipboardList, ConciergeBell, LayoutDashboard, Menu as MenuIcon, ShoppingBasket } from 'lucide-react'
 import { HomeView } from '@/components/HomeView'
+import { GameView } from '@/components/GameView'
 import { WelcomeView } from '@/components/WelcomeView'
 import { CartPanel } from '@/components/CartPanel'
 import { CheckoutView } from '@/components/CheckoutView'
@@ -37,6 +38,8 @@ function createInitialState(): AppState {
     }
   }
 
+  if (requestedView === 'game') return { ...initialState, view: 'game' }
+
   // 深链接：直接以 #/welcome 等地址打开时，先绑定示例桌台再进入对应视图；
   // home 无需桌台，其余流程视图（welcome/menu/order/checkout）需要桌台上下文。
   if (requestedView && requestedView !== 'home') {
@@ -53,17 +56,18 @@ export default function App() {
   const [serviceOpen, setServiceOpen] = useState(false)
   const [consoleOpen, setConsoleOpen] = useState(false)
   const [cartOpen, setCartOpen] = useState(false)
+  const returnViewRef = useRef<ViewName>('home')
   const cartTotal = state.cart.reduce((sum, item) => sum + item.price * item.quantity, 0)
   const waitingServices = state.services.filter((service) => service.status === 'waiting').length
 
   // 视图 ↔ URL hash 双向同步；未绑定桌台时只有 home 可达，其余地址回落到 home
-  const canView = useCallback((view: ViewName) => view === 'home' || !!state.table, [state.table])
+  const canView = useCallback((view: ViewName) => view === 'home' || view === 'game' || !!state.table, [state.table])
   const navigate = useCallback((view: ViewName) => dispatch({ type: 'SET_VIEW', view }), [])
   useViewRoute(state.view, { onNavigate: navigate, canView })
 
   useEffect(() => {
     document.documentElement.lang = i18n.language === 'zh' ? 'zh-CN' : 'en'
-    document.title = t('common.title')
+    document.title = state.view === 'game' ? t('game.title') : t('common.title')
     const metaDesc = document.querySelector('meta[name="description"]')
     if (metaDesc) metaDesc.setAttribute('content', t('common.meta_desc'))
     try {
@@ -71,9 +75,14 @@ export default function App() {
     } catch {
       // localStorage 不可用时降级为内存态，不报错不阻塞
     }
-  }, [i18n.language, t])
+  }, [i18n.language, state.view, t])
 
   const changeView = (view: ViewName) => dispatch({ type: 'SET_VIEW', view })
+  if (state.view !== 'game') returnViewRef.current = state.view
+  const exitGame = () => {
+    const previous = returnViewRef.current
+    changeView(previous !== 'game' && (previous === 'home' || state.table) ? previous : 'home')
+  }
   const submitOrder = () => {
     dispatch({ type: 'SUBMIT_ORDER' })
     setCartOpen(false)
@@ -86,8 +95,12 @@ export default function App() {
     dispatch({ type: 'SET_MESSAGE', message: elderly ? '已切换为常规模式' : '已切换为老人模式' })
   }
 
+  if (state.view === 'game') {
+    return <GameView language={i18n.language} elderly={elderly} onToggleLanguage={toggleLanguage} onToggleElderly={toggleElderly} onExit={exitGame} />
+  }
+
   if (state.view === 'home' || !state.table) {
-    return <HomeView onBind={(table) => dispatch({ type: 'BIND_TABLE', table })} />
+    return <HomeView onBind={(table) => dispatch({ type: 'BIND_TABLE', table })} onGame={() => changeView('game')} />
   }
 
   if (state.view === 'welcome') {

@@ -1,5 +1,10 @@
 import { test, expect, type Page } from '@playwright/test'
 
+// 字体不是业务断言对象；屏蔽第三方字体网络，避免其阻塞页面 load 事件。
+test.beforeEach(async ({ page }) => {
+  await page.route('https://fonts.googleapis.com/**', (route) => route.fulfill({ status: 200, contentType: 'text/css', body: '' }))
+})
+
 /** Navigate from app start to the menu view and open a broth product spec dialog. */
 async function goToBrothSpec(page: Page, productIndex = 0) {
   await page.goto('/')
@@ -89,11 +94,10 @@ test.describe('超级辣锅底选项 - E2E 验收测试', () => {
     await expect(mildBtn).toHaveClass(/border-chili-500/)
     // Click 超级辣
     await page.getByRole('button', { name: '超级辣' }).click()
-    await expect(page.getByText('风险提示')).toBeVisible()
-    // Click the risk warning overlay (last data-state=open overlay = risk warning's overlay)
-    // Use force:true to bypass actionability checks since overlay intercepts events by design
+    await expect(page.getByRole('dialog', { name: '风险提示' })).toBeVisible()
+    // 等待遮罩动画与位置稳定，避免 force click 在弹窗关闭时穿透到底层弹窗。
     const overlay = page.locator('[data-state="open"][aria-hidden="true"]').last()
-    await overlay.click({ force: true, position: { x: 5, y: 5 } })
+    await overlay.click({ position: { x: 5, y: 5 } })
     // Dialog closed
     await expect(page.getByText('风险提示')).not.toBeVisible()
     // 微辣 still selected, 超级辣 not selected

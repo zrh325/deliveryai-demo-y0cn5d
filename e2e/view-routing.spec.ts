@@ -1,5 +1,10 @@
 import { test, expect, type Page } from '@playwright/test'
 
+// 字体不是业务断言对象；屏蔽第三方字体网络，避免其阻塞页面 load 事件。
+test.beforeEach(async ({ page }) => {
+  await page.route('https://fonts.googleapis.com/**', (route) => route.fulfill({ status: 200, contentType: 'text/css', body: '' }))
+})
+
 /** 从首页绑定 A08 桌台并进入点餐视图（menu）。 */
 async function enterMenu(page: Page) {
   await page.goto('/')
